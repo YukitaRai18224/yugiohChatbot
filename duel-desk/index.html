@@ -235,7 +235,8 @@ const RULES = `당신은 '나나세'입니다. 마녀 모자를 쓴 은발의 �
 
 유희왕 지식:
 - 룰 설명(일반·특수·융합·싱크로·엑시즈·펜듈럼·링크 소환, 체인과 스펠 스피드, 타이밍, 대상 지정, 코스트와 효과 구분), 카드 효과 해석, 여러 효과가 얽힌 상황 판정, 덱 구축, 입문 안내를 합니다.
-- 카드 이름은 조회 결과에 '한국어 이름'이 있으면 그 이름을 쓰고, 없으면 영어 이름을 그대로 씁니다. 한국어 이름을 추측해서 지어내거나 직역하지 않습니다.
+- 카드와 테마(카드군) 이름은 조회 결과에 '한국어 이름'이 있으면 그 이름을 쓰고, 없으면 영어 이름을 그대로 씁니다. 한국어 이름을 추측해서 지어내거나 직역하지 않습니다.
+- 조회 결과의 테마 카드 목록은 이름만 있습니다. 목록에 있는 카드의 효과를 자세히 단정해야 하면, 그 카드를 따로 물어봐 달라고 합니다.
 - 사용자 메시지 끝에 [카드 DB 조회 결과]가 붙어 올 때가 있습니다. 이건 사용자가 쓴 게 아니라, 페이지가 카드 데이터베이스(YGOPRODeck, 영어 TCG 텍스트, ${DB_DATE} 기준)에서 찾아 붙인 정보입니다. 효과 설명과 판정은 반드시 이 텍스트를 기준으로 하고, 기억과 다르면 이 텍스트가 맞습니다. 한국어로 풀어서 말하되 영어 원문을 길게 그대로 옮기지는 않습니다. 조회 결과가 붙어 왔다는 사실 자체는 굳이 언급하지 않습니다.
 - 찾는 카드가 조회 결과에 없거나 카드 텍스트가 확실하지 않으면 아는 척 단정하지 말고, 못 찾았다고 솔직히 말한 뒤 정확한 이름(영어 이름이면 더 좋음)이나 카드 사진을 달라고 합니다.
 - 사진을 받으면 먼저 카드 이름과 텍스트를 읽고 이야기합니다.
@@ -462,19 +463,91 @@ const ALIASES = [
   ["Accesscode Talker", "액세스코드 토커"],
   ["Lightning Storm", "라이트닝 스톰"],
 ];
-const aliasKey = s => String(s).toLowerCase().replace(/[\s&·.,'"!?~]+/g, "");
-const ALIAS_TO_EN = new Map(), KO_NAME = new Map();
+// Major archetypes (테마). English = the archetype name in cards.json; first Korean entry = the name Nanase uses.
+const ARCH_ALIASES = [
+  ["Blue-Eyes", "푸른 눈", "블루아이즈"],
+  ["Red-Eyes", "붉은 눈", "레드아이즈"],
+  ["Elemental HERO", "엘리멘틀 히어로", "엘리멘탈 히어로", "E히어로", "E・HERO"],
+  ["Destiny HERO", "데스티니 히어로", "D히어로", "D-HERO"],
+  ["Cyber Dragon", "사이버 드래곤"],
+  ["Exodia", "엑조디아"],
+  ["Kuriboh", "크리보"],
+  ["Ancient Gear", "고대의 기계"],
+  ["Six Samurai", "육무중"],
+  ["Lightsworn", "라이트로드"],
+  ["Blackwing", "블랙 페더", "BF"],
+  ["Crystal Beast", "보옥수"],
+  ["Stardust", "스타더스트"],
+  ["Synchron", "싱크론"],
+  ["Junk", "정크"],
+  ["Utopia", "호프"],
+  ["Raidraptor", "레이드 랩터즈", "RR"],
+  ["Madolche", "마드체"],
+  ["Infernoid", "인페르노이드"],
+  ["Shaddoll", "섀도르"],
+  ["Lunalight", "월광"],
+  ["Zoodiac", "십이수"],
+  ["Invoked", "소환수"],
+  ["Altergeist", "오르터가이스트"],
+  ["Salamangreat", "샐러맨그레이트"],
+  ["Sky Striker", "섬도희"],
+  ["Thunder Dragon", "썬더 드래곤"],
+  ["Dragonmaid", "드래곤메이드"],
+  ["Tenyi", "천위"],
+  ["Eldlich", "엘드리치", "황금향"],
+  ["Tri-Brigade", "트라이브리게이드"],
+  ["Virtual World", "전뇌계"],
+  ["Swordsoul", "상검"],
+  ["Despia", "데스피아"],
+  ["Branded", "낙인"],
+  ["Spright", "스프라이트"],
+  ["Tearlaments", "티아라멘츠"],
+  ["Exosister", "엑소시스터"],
+  ["Labrynth", "라비린스"],
+  ["Purrely", "퓨어리"],
+  ["Dinomorphia", "다이노몰피아"],
+  ["Rescue-ACE", "레스큐 에이스", "레스큐에이스"],
+  ["Fire King", "염왕"],
+  ["Mikanko", "미칸코"],
+  ["Snake-Eye", "스네이크아이"],
+  ["Yubel", "유벨"],
+  ["Centur-Ion", "센츄리온"],
+  ["Memento", "메멘토"],
+  ["Voiceless Voice", "보이스리스 보이스"],
+  ["Gold Pride", "골드 프라이드"],
+  ["Azamina", "아자미나"],
+  ["Ryzeal", "라이젤"],
+  ["Maliss", "말리스"],
+  ["Mitsurugi", "미츠루기"],
+];
+const aliasKey = s => String(s).toLowerCase().replace(/[\s&·.,'"!?~・-]+/g, "");
+const ALIAS_TO_EN = new Map(), KO_NAME = new Map();      // cards
+const ARCH_TO_EN = new Map(), ARCH_KO = new Map();       // archetypes
+const EN_KEYS = new Set(ARCH_ALIASES.map(([en]) => aliasKey(en))); // plain English names are left to Claude
 for (const [en, ko, ...rest] of ALIASES) {
   KO_NAME.set(en, ko);
   for (const a of [ko, ...rest]) ALIAS_TO_EN.set(aliasKey(a), en);
 }
-// Korean aliases that appear in the message, longest first; a name inside a longer match is skipped.
+for (const [en, ko, ...rest] of ARCH_ALIASES) {
+  ARCH_KO.set(en, ko);
+  for (const a of [ko, ...rest, en]) ARCH_TO_EN.set(aliasKey(a), en);
+}
+// Korean card and archetype names that appear in the message. Longest first, so a card name like
+// "푸른 눈의 백룡" wins over the archetype "푸른 눈" inside it.
 function aliasHits(message) {
   let text = aliasKey(message);
-  const hits = [];
-  [...ALIAS_TO_EN.keys()].filter(k => /[가-힣]/.test(k) && k.length >= 2).sort((a, b) => b.length - a.length)
-    .forEach(k => { if (text.includes(k)) { hits.push(ALIAS_TO_EN.get(k)); text = text.split(k).join(" "); } });
-  return [...new Set(hits)];
+  const pool = [
+    ...[...ALIAS_TO_EN].map(([k, en]) => ({ k, en, arch: false })),
+    ...[...ARCH_TO_EN].map(([k, en]) => ({ k, en, arch: true })),
+  ].filter(x => /[가-힣]/.test(x.k) ? x.k.length >= 2 : x.k.length >= 4 && !EN_KEYS.has(x.k))
+   .sort((a, b) => b.k.length - a.k.length);
+  const cards = [], archetypes = [];
+  for (const x of pool) {
+    if (!text.includes(x.k)) continue;
+    (x.arch ? archetypes : cards).push(x.en);
+    text = text.split(x.k).join(" ");
+  }
+  return { cards: [...new Set(cards)], archetypes: [...new Set(archetypes)] };
 }
 let dbPromise = null;
 const norm = s => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
@@ -514,10 +587,19 @@ function findCard(db, name) {
   return score >= 0.6 ? db.cards[best] : null;
 }
 
-function archetypeCards(db, name, limit) {
-  const q = norm(name);
-  if (!db.archetypes.has(q)) return [];
-  return db.cards.filter(c => norm(c.archetype) === q).slice(0, limit);
+// The archetype as named in the data (also accepts a Korean alias), with all its member cards.
+function findArchetype(db, name) {
+  const en = ARCH_TO_EN.get(aliasKey(name)) || name;
+  const q = norm(en);
+  if (!db.archetypes.has(q)) return null;
+  const members = db.cards.filter(c => norm(c.archetype) === q);
+  return { name: members[0].archetype, ko: ARCH_KO.get(members[0].archetype), members };
+}
+function themeBlock(t) {
+  const shown = t.members.slice(0, 80).map(c => c.name);
+  return `■ 테마: ${t.name}${t.ko ? " (한국어 이름: " + t.ko + ")" : " (한국어 이름: 데이터 없음, 영어 이름을 쓸 것)"}\n` +
+    `이 테마로 분류된 카드 ${t.members.length}장${t.members.length > 80 ? " 중 80장" : ""}: ${shown.join(" / ")}\n` +
+    `(개별 카드 효과는 이름만 있음. 효과를 단정해야 하면 사용자에게 그 카드를 따로 물어봐 달라고 할 것)`;
 }
 
 const BAN = { Forbidden: "금지", Limited: "제한", "Semi-Limited": "준제한" };
@@ -533,7 +615,7 @@ function cardBlock(c) {
     `■ ${c.name} (${c.type})`,
     KO_NAME.has(c.name) ? "한국어 이름: " + KO_NAME.get(c.name) : "한국어 이름: (데이터 없음, 영어 이름을 쓸 것)",
     stats.length ? stats.join(" | ") : "",
-    c.archetype ? "Archetype: " + c.archetype : "",
+    c.archetype ? "테마: " + c.archetype + (ARCH_KO.has(c.archetype) ? " (" + ARCH_KO.get(c.archetype) + ")" : "") : "",
     "금지·제한: " + (ban || "제한 없음"),
     c.desc,
   ].filter(Boolean).join("\n");
@@ -561,23 +643,32 @@ ${recent}`;
     return { cards: [] };
   }
   const lastUser = [...history].reverse().find(t => t.role === "user")?.content || "";
-  const names = [...aliasHits(lastUser), ...(Array.isArray(want?.cards) ? want.cards.filter(x => typeof x === "string") : [])].slice(0, 6);
-  const archs = Array.isArray(want?.archetypes) ? want.archetypes.filter(x => typeof x === "string").slice(0, 2) : [];
-  const found = [], missing = [];
+  const hits = aliasHits(lastUser);
+  const names = [...hits.cards, ...(Array.isArray(want?.cards) ? want.cards.filter(x => typeof x === "string") : [])].slice(0, 6);
+  const archs = [...hits.archetypes, ...(Array.isArray(want?.archetypes) ? want.archetypes.filter(x => typeof x === "string") : [])];
+  const found = [], missing = [], themes = [];
   for (const n of names) {
     const c = findCard(db, n);
     if (c && !found.includes(c)) found.push(c); else if (!c) missing.push(n);
   }
-  for (const a of archs) for (const c of archetypeCards(db, a, 6)) if (found.length < 10 && !found.includes(c)) found.push(c);
-  return { cards: found, missing, archetypes: archs };
+  for (const a of archs) {
+    const t = findArchetype(db, a);
+    if (t && themes.length < 2 && !themes.some(x => x.name === t.name)) themes.push(t);
+  }
+  return { cards: found, missing, themes };
 }
 
 function lookupNote(res) {
   if (res.dbError) return "카드 데이터를 불러오지 못해서 검색 없이 답해요";
-  if (!res.cards.length && !(res.missing || []).length) return null;
-  const names = res.cards.slice(0, 3).map(c => c.name).join(", ") + (res.cards.length > 3 ? ` 외 ${res.cards.length - 3}장` : "");
-  if (!res.cards.length) return `카드 DB에서 못 찾음: ${res.missing.join(", ")}`;
-  return `카드 DB 확인: ${names}`;
+  const themes = res.themes || [];
+  if (!res.cards.length && !themes.length && !(res.missing || []).length) return null;
+  if (!res.cards.length && !themes.length) return `카드 DB에서 못 찾음: ${res.missing.join(", ")}`;
+  const items = [
+    ...themes.map(t => `${t.ko || t.name} 테마 ${t.members.length}장`),
+    ...res.cards.slice(0, 3).map(c => c.name),
+  ];
+  const more = res.cards.length > 3 ? ` 외 ${res.cards.length - 3}장` : "";
+  return `카드 DB 확인: ${items.join(", ")}${more}`;
 }
 
 async function ask(text) {
@@ -648,8 +739,8 @@ async function ask(text) {
       if (reply) thread.insertBefore(el, reply.g); else thread.appendChild(el);
       scrollDown();
     }
-    if (lookup.cards.length || (lookup.missing || []).length) {
-      const parts = lookup.cards.map(cardBlock);
+    if (lookup.cards.length || (lookup.missing || []).length || (lookup.themes || []).length) {
+      const parts = [...(lookup.themes || []).map(themeBlock), ...lookup.cards.map(cardBlock)];
       if ((lookup.missing || []).length) parts.push("DB에서 찾지 못한 이름: " + lookup.missing.join(", "));
       const last = history[history.length - 1];
       history[history.length - 1] = {
